@@ -1,0 +1,2 @@
+graft src/ideafy_cli/patterns
+graft src/ideafy_cli/strategies

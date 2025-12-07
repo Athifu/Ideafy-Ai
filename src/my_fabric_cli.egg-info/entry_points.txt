@@ -1,0 +1,2 @@
+[console_scripts]
+fabric = my_fabric_cli.fabric_cli:main
