@@ -3,10 +3,12 @@ import os
 import re
 import json
 from datetime import datetime
+from pathlib import Path
 from .core.config import Config
 from .core.pattern_manager import PatternManager
 from .core.ai import AIClient
 from .core.history import HistoryManager
+from .core.template_manager import TemplateManager
 from .ui.display import Display
 
 def generate_filename(text, pattern_name):
@@ -48,6 +50,82 @@ def generate_save_path(pattern_name):
     os.makedirs(save_dir, exist_ok=True)
     
     return save_dir
+
+def batch_process_files(pattern_name, files, model_name="gemini-pro-latest", strategy_name=None):
+    """Process multiple files with the same pattern."""
+    from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn
+    from rich.console import Console
+    
+    console = Console()
+    results = []
+    
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+        TimeElapsedColumn()
+    ) as progress:
+        task = progress.add_task(f"[cyan]Processing {len(files)} files...", total=len(files))
+        
+        for file_path in files:
+            try:
+                # Read file
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    text = f.read()
+                
+                progress.update(task, description=f"[cyan]Processing: {os.path.basename(file_path)}")
+                
+                # Process with pattern
+                success = run_pattern(pattern_name, text, model_name, save=True, strategy_name=strategy_name, output_format="markdown")
+                results.append((file_path, success))
+                
+                progress.advance(task)
+            except Exception as e:
+                Display.print_error(f"Failed to process {file_path}: {str(e)}")
+                results.append((file_path, False))
+                progress.advance(task)
+    
+    # Summary
+    successful = sum(1 for _, success in results if success)
+    Display.print_success(f"Batch processing complete: {successful}/{len(files)} successful")
+    
+    return results
+
+def run_template(template_id, text, model_name="gemini-pro-latest"):
+    """Run a template workflow."""
+    template_mgr = TemplateManager()
+    template = template_mgr.get_template(template_id)
+    
+    if not template:
+        Display.print_error(f"Template '{template_id}' not found.")
+        return False
+    
+    Display.print_success(f"🎯 Running template: {template.get('name', template_id)}")
+    Display.print_success(f"Steps: {len(template['steps'])}")
+    print()
+    
+    all_outputs = []
+    
+    for idx, step in enumerate(template['steps'], 1):
+        pattern = step['pattern']
+        description = step.get('description', pattern)
+        
+        Display.print_success(f"Step {idx}/{len(template['steps'])}: {description}")
+        
+        # For first step, use original text. For subsequent steps, use previous output
+        input_text = text if idx == 1 else all_outputs[-1]
+        
+        success = run_pattern(pattern, input_text, model_name, save=True, strategy_name=None, output_format="markdown")
+        
+        if not success:
+            Display.print_error(f"Template workflow stopped at step {idx}")
+            return False
+        
+        print("\n" + "="*80 + "\n")
+    
+    Display.print_success(f"✅ Template workflow '{template_id}' completed successfully!")
+    return True
 
 def interactive_mode():
     Display.print_welcome()
@@ -173,8 +251,14 @@ def main():
     parser.add_argument("--add-favorite", metavar="PATTERN", help="Add a pattern to favorites.")
     parser.add_argument("--remove-favorite", metavar="PATTERN", help="Remove a pattern from favorites.")
     
+    # Batch Processing & Templates
+    parser.add_argument("--batch", nargs='+', metavar="FILE", help="Process multiple files with the same pattern.")
+    parser.add_argument("--list-templates", action="store_true", help="List available workflow templates.")
+    parser.add_argument("--template", metavar="TEMPLATE_ID", help="Run a workflow template.")
+    
     # Configuration
     parser.add_argument("--set-api-key", help="Set and save the Google API key.")
+
     
     args = parser.parse_args()
     
@@ -240,6 +324,26 @@ def main():
             run_pattern(pattern, input_preview, model, args.save, strategy, args.format)
         else:
             Display.print_error(f"No command #{args.quick} in history.")
+        return
+    
+    # Handle batch processing & templates
+    if args.list_templates:
+        template_mgr = TemplateManager()
+        Display.show_templates(template_mgr.list_templates())
+        return
+    
+    if args.template:
+        if not args.text:
+            Display.print_error("Please provide input text for the template workflow.")
+            return
+        run_template(args.template, args.text, args.model)
+        return
+    
+    if args.batch:
+        if not args.pattern:
+            Display.print_error("Please specify a pattern for batch processing: ideafy PATTERN --batch file1.txt file2.txt")
+            return
+        batch_process_files(args.pattern, args.batch, args.model, args.strategy)
         return
     
     # Handle configuration

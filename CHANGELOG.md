@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.0.0] - 2025-12-08
+
+### 🚀 Workflow Automation & Batch Processing
+
+#### Batch Processing
+- **NEW**: `--batch FILE1 FILE2 ...` - Process multiple files with one pattern
+- Beautiful progress bars showing file-by-file processing
+- Automatic file reading and batch result summary
+- Example: `ideafy summarize --batch report1.txt report2.txt report3.txt`
+
+#### Workflow Templates
+- **NEW**: `--template TEMPLATE_ID` - Run multi-step workflows
+- **NEW**: `--list-templates` - View available templates
+- 4 built-in templates:
+  - `blog-post`: Generate → Improve → Summarize
+  - `code-review`: Review → Explain → Improve
+  - `research-analysis`: Analyze → Extract → Summarize
+  - `content-creation`: Write → Improve → Brief summary
+- Template system supports custom user workflows
+- Chain multiple patterns for complex tasks
+
+#### Visual Enhancements
+- **Token Counter**: Displays estimated token usage after each response
+- **Progress Bars**: Rich progress indicators for batch processing
+- **Better Streaming**: Improved real-time output display
+
+### 📊 Statistics
+- Token estimation (4 chars ≈ 1 token)
+- Progress tracking for long-running operations
+- Batch processing success rates
+
+---
+
 ## [3.0.0] - 2025-12-08
 
 ### 🚀 Major Features

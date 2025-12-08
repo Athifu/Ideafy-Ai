@@ -44,27 +44,27 @@ class Display:
         console.print(table)
 
     @staticmethod
-    def stream_response(chunks):
-        """Streams the response from the AI."""
+    def stream_response(chunks, show_tokens=True):
+        """Streams the response from the AI with optional token counting."""
         text = ""
-        with console.status("[bold green]Thinking...[/bold green]", spinner="dots"):
-             # For the first chunk, the spinner shows.
-             # We want to print continuously.
-             pass
-        
-        # Note: Rich's live update is great, but simple printing works better for streaming text generation often.
-        # Let's just print simple chunks for now to match original behavior but colorized.
+        token_count = 0
         
         for chunk in chunks:
-             console.print(chunk.text, end="", markup=False) # markup=False to avoid interpreting AI output as rich tags
-             text += chunk.text
-        print() # Newline
+            chunk_text = chunk.text
+            console.print(chunk_text, end="", markup=False)
+            text += chunk_text
+            # Rough token estimate (4 chars ≈ 1 token)
+            token_count += len(chunk_text) // 4
+        
+        print()  # Newline
+        
+        if show_tokens:
+            console.print(f"\n[dim]📊 Estimated tokens: ~{token_count}[/dim]")
+        
         return text
 
     @staticmethod
     def prompt_selection(options, message="Select an option:"):
-        # Simple text prompt for now. 
-        # For a better UI we could use questionary, but let's stick to rich's Prompt for minimal deps.
         rprint(f"[bold cyan]{message}[/bold cyan]")
         for i, option in enumerate(options, 1):
             rprint(f"{i}. {option}")
@@ -167,3 +167,47 @@ class Display:
 [bold cyan]Success Rate:[/bold cyan] {stats['success_rate']}%"""
         
         console.print(Panel(summary, title="[bold]Overall Statistics[/bold]", border_style="cyan"))
+    
+    @staticmethod
+    def show_templates(templates):
+        """Display available templates."""
+        if not templates:
+            console.print("[yellow]No templates available.[/yellow]")
+            return
+        
+        from rich.table import Table
+        
+        table = Table(title="[bold cyan]🎯 Workflow Templates[/bold cyan]", show_header=True, header_style="bold magenta")
+        table.add_column("Template ID", style="green", width=20)
+        table.add_column("Name", style="cyan", width=25)
+        table.add_column("Description", style="white")
+        
+        for template_id, name, description in templates:
+            table.add_row(template_id, name, description)
+        
+        console.print(table)
+        console.print("\n[dim]💡 Use [bold]--template ID[/bold] to run a template workflow[/dim]")
+    
+    @staticmethod
+    def show_batch_progress(files, pattern_name):
+        """Show progress bar for batch processing."""
+        from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn
+        
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+            TimeElapsedColumn(),
+            console=console
+        ) as progress:
+            task = progress.add_task(f"[cyan]Processing {len(files)} files with {pattern_name}...", total=len(files))
+            
+            results = []
+            for file in files:
+                progress.update(task, description=f"[cyan]Processing: {os.path.basename(file)}")
+                # This will be called from main.py with actual processing
+                yield file
+                progress.advance(task)
+            
+        return results
