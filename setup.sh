@@ -1,6 +1,7 @@
 #!/bin/bash
 
-echo "Setting up Ideafy-Ai CLI..."
+echo "🚀 Setting up Ideafy-Ai CLI..."
+echo ""
 
 # Remove old broken virtual environment
 if [ -d ".venv" ]; then
@@ -10,7 +11,7 @@ fi
 
 # Check if python3-venv is available
 if ! python3 -m venv --help &> /dev/null; then
-    echo "Error: python3-venv is not installed."
+    echo "❌ Error: python3-venv is not installed."
     echo "Please run: sudo apt install python3-venv python3-pip"
     exit 1
 fi
@@ -32,10 +33,18 @@ echo "Installing Ideafy-Ai CLI..."
 pip install -e .
 
 echo ""
-echo "✓ Setup complete!"
+echo "✅ Setup complete!"
 echo ""
-echo "To use the tool:"
-echo "  1. Set your API key: ./run_ideafy.sh --set-api-key 'YOUR_KEY'"
-echo "  2. Run interactive mode: ./run_ideafy.sh"
-echo "  3. List patterns: ./run_ideafy.sh --list-patterns"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "To use Ideafy-Ai, you have 2 options:"
+echo ""
+echo "OPTION 1 (Recommended): Always activate the virtual environment first"
+echo "  source .venv/bin/activate"
+echo "  ideafy --list-patterns"
+echo "  ideafy summarize \"your text\""
+echo ""
+echo "OPTION 2: Use the run script (no activation needed)"
+echo "  ./run_ideafy.sh --list-patterns"
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""

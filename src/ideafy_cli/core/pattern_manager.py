@@ -107,4 +107,37 @@ class PatternManager:
         except FileNotFoundError:
             pass
         return ""
+    
+    @staticmethod
+    def search_patterns(query):
+        """Search patterns by name or description."""
+        query_lower = query.lower()
+        all_patterns = PatternManager.get_pattern_info()
+        
+        results = []
+        for pattern, description in all_patterns.items():
+            # Calculate match score
+            score = 0
+            
+            # Exact name match
+            if query_lower == pattern.lower():
+                score = 100
+            # Name contains query
+            elif query_lower in pattern.lower():
+                score = 80
+            # Description contains query
+            elif query_lower in description.lower():
+                score = 60
+            # Fuzzy match on name (simple substring matching)
+            elif any(word in pattern.lower() for word in query_lower.split()):
+                score = 40
+            
+            if score > 0:
+                results.append((pattern, description, score))
+        
+        # Sort by score descending
+        results.sort(key=lambda x: x[2], reverse=True)
+        
+        # Return top 20 results
+        return [(pattern, desc) for pattern, desc, score in results[:20]]
 

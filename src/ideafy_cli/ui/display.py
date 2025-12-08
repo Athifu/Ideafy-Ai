@@ -75,3 +75,95 @@ class Display:
     @staticmethod
     def prompt_text(message="Enter text:"):
         return Prompt.ask(f"[bold cyan]{message}[/bold cyan]")
+    
+    @staticmethod
+    def show_history(history_entries):
+        """Display command history."""
+        if not history_entries:
+            console.print("[yellow]No history found.[/yellow]")
+            return
+        
+        from rich.table import Table
+        
+        table = Table(title="[bold cyan]Command History[/bold cyan]", show_header=True, header_style="bold magenta")
+        table.add_column("#", style="cyan", width=4)
+        table.add_column("Pattern", style="green", width=25)
+        table.add_column("Input Preview", style="white", width=35)
+        table.add_column("Strategy", style="yellow", width=12)
+        table.add_column("Time", style="dim", width=16)
+        
+        for idx, (id, pattern, input_preview, strategy, model, timestamp, success) in enumerate(history_entries, 1):
+            status_icon = "✓" if success else "✗"
+            strategy_display = strategy or "-"
+            time_display = timestamp.split()[1].split('.')[0] if ' ' in timestamp else timestamp
+            table.add_row(
+                str(idx),
+                f"{status_icon} {pattern}",
+                input_preview or "-",
+                strategy_display,
+                time_display
+            )
+        
+        console.print(table)
+        console.print("\n[dim]💡 Use [bold]--quick N[/bold] to repeat the Nth command[/dim]")
+    
+    @staticmethod
+    def show_favorites(favorites):
+        """Display favorite patterns."""
+        if not favorites:
+            console.print("[yellow]No favorites yet.[/yellow]")
+            console.print("[dim]💡 Use [bold]--add-favorite PATTERN[/bold] to add favorites[/dim]")
+            return
+        
+        from rich.table import Table
+        
+        table = Table(title="[bold cyan]⭐ Favorite Patterns[/bold cyan]", show_header=True, header_style="bold magenta")
+        table.add_column("Pattern", style="green", width=30)
+        table.add_column("Added", style="dim", width=20)
+        
+        for pattern, added_at in favorites:
+            table.add_row(pattern, added_at.split()[0] if ' ' in added_at else added_at)
+        
+        console.print(table)
+    
+    @staticmethod
+    def show_search_results(results):
+        """Display pattern search results."""
+        if not results:
+            console.print("[yellow]No patterns found matching your search.[/yellow]")
+            return
+        
+        from rich.table import Table
+        
+        table = Table(title="[bold cyan]🔍 Search Results[/bold cyan]", show_header=True, header_style="bold magenta")
+        table.add_column("Pattern Name", style="green", width=30)
+        table.add_column("Description", style="white")
+        
+        for pattern, description in results:
+            table.add_row(pattern, description)
+        
+        console.print(table)
+        console.print(f"\n[dim]Found {len(results)} pattern(s)[/dim]")
+    
+    @staticmethod
+    def show_statistics(stats):
+        """Display usage statistics."""
+        from rich.panel import Panel
+        from rich.table import Table
+        
+        # Most used patterns table
+        if stats['most_used']:
+            table = Table(title="[bold cyan]📊 Most Used Patterns[/bold cyan]", show_header=True, header_style="bold magenta")
+            table.add_column("Pattern", style="green", width=30)
+            table.add_column("Uses", style="cyan", width=10, justify="right")
+            
+            for pattern, count in stats['most_used']:
+                table.add_row(pattern, str(count))
+            
+            console.print(table)
+        
+        # Summary stats
+        summary = f"""[bold cyan]Total Executions:[/bold cyan] {stats['total_executions']}
+[bold cyan]Success Rate:[/bold cyan] {stats['success_rate']}%"""
+        
+        console.print(Panel(summary, title="[bold]Overall Statistics[/bold]", border_style="cyan"))
