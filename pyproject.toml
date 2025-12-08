@@ -1,13 +1,14 @@
 [project]
 name = "ideafy_cli"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
     { name="AIAssistant", email="ai@assistant.com" },
 ]
-description = "A simple CLI to process Ideafy-style patterns."
+description = "A professional CLI to process Ideafy-style patterns with Google Gemini."
 requires-python = ">=3.8"
 dependencies = [
     "google-generativeai",
+    "rich>=13.0.0",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -16,9 +17,9 @@ classifiers = [
 ]
 
 [project.scripts]
-ideafy = "ideafy_cli.ideafy_cli:main"
+ideafy = "ideafy_cli.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-packages = ["ideafy_cli"]
+packages = ["ideafy_cli", "ideafy_cli.core", "ideafy_cli.ui"]
 include-package-data = true

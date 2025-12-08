@@ -1,1 +1,0 @@
-ideafy_cli

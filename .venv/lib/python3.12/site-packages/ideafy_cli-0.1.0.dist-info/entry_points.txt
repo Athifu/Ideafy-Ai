@@ -1,2 +1,0 @@
-[console_scripts]
-ideafy = ideafy_cli.ideafy_cli:main
